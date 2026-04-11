@@ -4,79 +4,196 @@
     <meta charset="UTF-8">
     <title>Owner Dashboard</title>
 
-    <!-- SAME CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 
     <style>
         body { background-color: #f4f6fb; }
-        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-        .bar-owner-panel { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); border-radius: 15px; }
-        .billing-hero { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); border-radius: 15px; }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card {
+            border-radius: 12px;
+            border: none;
+        }
+
+        .bar-owner-panel {
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            color: #2d1a4b;
+        }
+
+        .billing-hero {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+        }
+
+        .action-card {
+            transition: all 0.3s ease;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.15);
+        }
+
+        .stat-card {
+            border-top: 3px solid #764ba2;
+        }
     </style>
 </head>
 
 <body>
 
+<!-- 🔷 NAVBAR -->
 <nav class="navbar navbar-dark shadow-sm">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold">
-            <i class="bi bi-shop"></i> Owner Dashboard
-        </a>
 
-        <div class="text-white">
-            <span th:text="${username}"></span>
-            <span class="badge bg-light text-dark">OWNER</span>
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-shop-window"></i> Liquor Inventory
+        </span>
+
+        <div class="text-white d-flex align-items-center gap-3">
+            <span>
+                <i class="bi bi-person-circle"></i>
+                <span th:text="${username}"></span>
+            </span>
+
+            <form th:action="@{/logout}" method="post">
+                <button class="btn btn-outline-light btn-sm">
+                    Logout
+                </button>
+            </form>
         </div>
+
     </div>
 </nav>
 
 <div class="container mt-4">
 
-    <!-- ✅ WELCOME -->
-    <div class="card mb-4 shadow-sm">
-        <div class="card-body">
-            <h4>Welcome, <span th:text="${username}"></span></h4>
-            <p>Bar: <b th:text="${bar.barName}"></b></p>
+    <!-- 🔷 WELCOME CARD -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0">
+                    <i class="bi bi-speedometer2 text-primary"></i>
+                    Welcome, <span th:text="${username}"></span>!
+                </h4>
+
+                <p class="text-muted small mb-0">
+                    Bar: <b th:text="${bar.barName}"></b>
+                </p>
+            </div>
+
+            <i class="bi bi-cup-straw text-muted" style="font-size:2.5rem; opacity:0.2"></i>
         </div>
     </div>
 
-    <!-- ✅ BILLING -->
+    <!-- 🔷 BAR PANEL -->
+    <div class="card bar-owner-panel mb-4 shadow-sm">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-shop-window"></i>
+                    <span th:text="${bar.barName}"></span>
+                </h5>
+
+                <p class="mb-0 small">
+                    <i class="bi bi-geo-alt"></i>
+                    <span th:text="${bar.location}"></span>
+                </p>
+            </div>
+
+            <span class="badge bg-dark px-3 py-2">
+                <i class="bi bi-check-circle"></i> Active
+            </span>
+
+        </div>
+    </div>
+
+    <!-- 🔷 STAFF COUNT -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card shadow-sm text-center py-3">
+                <div style="font-size:1.8rem;color:#764ba2;">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="fs-3 fw-bold" th:text="${staffCount}">0</div>
+                <div class="text-muted small">Staff Members</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔷 BILLING HERO -->
     <div class="card billing-hero mb-4 shadow-sm">
-        <div class="card-body d-flex justify-content-between">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
+
             <div>
-                <h5>Billing</h5>
-                <p>Create & manage bills</p>
+                <h5><i class="bi bi-receipt"></i> Billing</h5>
+                <p class="mb-0 small">Create and manage bills</p>
             </div>
-            <a th:href="@{/billing/bills}" class="btn btn-dark btn-sm">Open</a>
+
+            <div class="d-flex gap-2">
+                <a th:href="@{/billing/bills/new}" class="btn btn-dark btn-sm">
+                    <i class="bi bi-plus-circle"></i> New Bill
+                </a>
+
+                <a th:href="@{/billing/bills}" class="btn btn-outline-dark btn-sm">
+                    View Bills
+                </a>
+            </div>
+
         </div>
     </div>
 
-    <!-- ✅ REPORTS -->
-    <div class="card bar-owner-panel shadow-sm">
-        <div class="card-body d-flex justify-content-between">
-            <div>
-                <h5>Reports & Analytics</h5>
-                <p>Track sales & inventory</p>
+    <!-- 🔷 ACTION CARDS -->
+    <div class="row g-3">
+
+        <!-- Inventory -->
+        <div class="col-md-4">
+            <div class="card action-card shadow-sm text-center py-4">
+                <i class="bi bi-box-seam text-primary" style="font-size:2rem"></i>
+                <h6 class="mt-2">Inventory Sessions</h6>
+
+                <a th:href="@{/owner/sessions/list}" class="btn btn-primary btn-sm w-75 mt-2">
+                    Open Sessions
+                </a>
             </div>
-            <a th:href="@{/reports/{id}(id=${bar.barId})}" class="btn btn-dark btn-sm">
-                View Reports
-            </a>
         </div>
+
+        <!-- Billing -->
+        <div class="col-md-4">
+            <div class="card action-card shadow-sm text-center py-4">
+                <i class="bi bi-receipt text-warning" style="font-size:2rem"></i>
+                <h6 class="mt-2">Billing</h6>
+
+                <a th:href="@{/billing/bills/new}" class="btn btn-warning btn-sm w-75 mt-2">
+                    Create Bill
+                </a>
+            </div>
+        </div>
+
+        <!-- Reports -->
+        <div class="col-md-4">
+            <div class="card action-card shadow-sm text-center py-4">
+                <i class="bi bi-bar-chart text-success" style="font-size:2rem"></i>
+                <h6 class="mt-2">Reports</h6>
+
+                <a th:href="@{/reports/{id}(id=${bar.barId})}" class="btn btn-success btn-sm w-75 mt-2">
+                    View Reports
+                </a>
+            </div>
+        </div>
+
     </div>
-	<!-- ✅ INVENTORY SESSIONS -->
-	<div class="card bar-owner-panel shadow-sm">
-	    <div class="card-body d-flex justify-content-between">
-	        <div>
-	            <h5>Inventory Sessions</h5>
-	            <p>Manage stockroom & distribution</p>
-	        </div>
-	        <a th:href="@{/owner/sessions/list}" class="btn btn-dark btn-sm">
-	            <i class="bi bi-box-seam"></i> Sessions
-	        </a>
-	    </div>
-	</div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>
