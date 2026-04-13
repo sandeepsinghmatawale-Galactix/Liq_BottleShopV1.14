@@ -1,4 +1,4 @@
-package com.barinventory.admin.repository;
+package com.barinventory.inventory.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,8 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.admin.enums.SessionStatus;
+import com.barinventory.inventory.entity.InventorySession;
 
 @Repository
 public interface InventorySessionRepository extends JpaRepository<InventorySession, Long> {

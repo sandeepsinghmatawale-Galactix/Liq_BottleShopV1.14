@@ -1,4 +1,4 @@
-package com.barinventory.staff.controller;
+package com.barinventory.inventory.controller;
 
 import java.util.Map;
 
@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.admin.entity.User;
 import com.barinventory.common.controller.BaseBarController;
-import com.barinventory.common.service.InventorySessionService;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.service.InventorySessionService;
 
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;

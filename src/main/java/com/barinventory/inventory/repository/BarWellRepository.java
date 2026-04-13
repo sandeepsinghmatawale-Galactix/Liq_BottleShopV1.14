@@ -1,11 +1,11 @@
-package com.barinventory.admin.repository;
+package com.barinventory.inventory.repository;
 
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import com.barinventory.admin.entity.BarWell;
+import com.barinventory.inventory.entity.BarWell;
 
 
 //com/barinventory/repository/BarWellRepository.java

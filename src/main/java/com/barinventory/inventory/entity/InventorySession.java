@@ -1,8 +1,10 @@
-package com.barinventory.admin.entity;
+package com.barinventory.inventory.entity;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.barinventory.admin.entity.Bar;
+import com.barinventory.admin.entity.SalesRecord;
 import com.barinventory.admin.enums.SessionStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -22,7 +24,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

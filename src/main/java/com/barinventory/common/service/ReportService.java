@@ -8,10 +8,10 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.admin.entity.SalesRecord;
-import com.barinventory.admin.repository.InventorySessionRepository;
 import com.barinventory.admin.repository.SalesRecordRepository;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.repository.InventorySessionRepository;
 
 import lombok.RequiredArgsConstructor;
 

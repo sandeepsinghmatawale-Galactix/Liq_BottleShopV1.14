@@ -6,6 +6,8 @@ import java.util.List;
 
 import com.barinventory.admin.enums.BarSubscriptionStatus;
 import com.barinventory.brands.entity.Brand;
+import com.barinventory.inventory.entity.BarWell;
+import com.barinventory.inventory.entity.InventorySession;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.CascadeType;

@@ -1,4 +1,4 @@
-package com.barinventory.owner.controller;
+package com.barinventory.inventory.controller;
 
 import java.time.LocalDateTime;
 import java.util.Map;

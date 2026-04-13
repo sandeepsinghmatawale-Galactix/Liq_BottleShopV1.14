@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.barinventory.admin.entity.InventorySession;
-import com.barinventory.common.service.InventorySessionService;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.service.InventorySessionService;
 
 import lombok.RequiredArgsConstructor;
 

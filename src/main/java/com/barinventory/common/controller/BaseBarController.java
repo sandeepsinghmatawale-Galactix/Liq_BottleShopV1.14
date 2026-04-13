@@ -1,10 +1,10 @@
 package com.barinventory.common.controller;
 
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.admin.entity.Role;
 import com.barinventory.common.exception.BarAccessDeniedException;
 import com.barinventory.common.exception.BarNotSelectedException;
-import com.barinventory.common.service.InventorySessionService;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.service.InventorySessionService;
 
 import jakarta.servlet.http.HttpSession;
 

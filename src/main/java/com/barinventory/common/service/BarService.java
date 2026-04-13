@@ -13,13 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.barinventory.admin.dto.BarSubscriptionRequest;
 import com.barinventory.admin.entity.Bar;
-import com.barinventory.admin.entity.BarWell;
 import com.barinventory.admin.entity.User;
 import com.barinventory.admin.entity.UserBarAccess;
 import com.barinventory.admin.enums.BarSubscriptionStatus;
 import com.barinventory.admin.repository.BarRepository;
-import com.barinventory.admin.repository.BarWellRepository;
 import com.barinventory.admin.repository.UserBarAccessRepository;
+import com.barinventory.inventory.entity.BarWell;
+import com.barinventory.inventory.repository.BarWellRepository;
 
 import lombok.RequiredArgsConstructor;
 

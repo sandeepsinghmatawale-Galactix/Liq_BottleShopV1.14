@@ -1,4 +1,4 @@
-package com.barinventory.admin.repository;
+package com.barinventory.inventory.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -10,9 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.barinventory.admin.entity.DistributionRecord;
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.brands.entity.BrandSize;
+import com.barinventory.inventory.entity.DistributionRecord;
+import com.barinventory.inventory.entity.InventorySession;
 
 import jakarta.transaction.Transactional;
 
@@ -67,4 +67,5 @@ public interface DistributionRecordRepository extends JpaRepository<Distribution
 		""")
 		List<DistributionRecord> findAllWithBrand();
 
+	
 }

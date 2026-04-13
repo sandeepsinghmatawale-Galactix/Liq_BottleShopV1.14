@@ -1,4 +1,4 @@
-package com.barinventory.admin.repository;
+package com.barinventory.inventory.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,10 +11,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.barinventory.admin.entity.BarWell;
-import com.barinventory.admin.entity.InventorySession;
-import com.barinventory.admin.entity.WellInventory;
 import com.barinventory.brands.entity.BrandSize;
+import com.barinventory.inventory.entity.BarWell;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.entity.WellInventory;
 
 @Repository
 public interface WellInventoryRepository extends JpaRepository<WellInventory, Long> {

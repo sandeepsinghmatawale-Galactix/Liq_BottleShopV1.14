@@ -1,10 +1,9 @@
-package com.barinventory.admin.entity;
+package com.barinventory.inventory.entity;
 
 import java.math.BigDecimal;
 
 import com.barinventory.admin.enums.DistributionStatus;
 import com.barinventory.brands.entity.BrandSize;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

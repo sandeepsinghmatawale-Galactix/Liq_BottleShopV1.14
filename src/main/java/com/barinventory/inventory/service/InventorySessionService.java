@@ -1,4 +1,4 @@
-package com.barinventory.common.service;
+package com.barinventory.inventory.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -13,22 +13,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.barinventory.admin.entity.Bar;
-import com.barinventory.admin.entity.BarWell;
-import com.barinventory.admin.entity.DistributionRecord;
-import com.barinventory.admin.entity.InventorySession;
-import com.barinventory.admin.entity.StockroomInventory;
-import com.barinventory.admin.entity.WellInventory;
 import com.barinventory.admin.enums.DistributionStatus;
 import com.barinventory.admin.enums.SessionStatus;
 import com.barinventory.admin.repository.BarRepository;
-import com.barinventory.admin.repository.BarWellRepository;
-import com.barinventory.admin.repository.DistributionRecordRepository;
-import com.barinventory.admin.repository.InventorySessionRepository;
 import com.barinventory.admin.repository.SalesRecordRepository;
-import com.barinventory.admin.repository.StockroomInventoryRepository;
-import com.barinventory.admin.repository.WellInventoryRepository;
 import com.barinventory.brands.entity.BrandSize;
 import com.barinventory.brands.repository.BrandSizeRepository;
+import com.barinventory.inventory.entity.BarWell;
+import com.barinventory.inventory.entity.DistributionRecord;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.entity.StockroomInventory;
+import com.barinventory.inventory.entity.WellInventory;
+import com.barinventory.inventory.repository.BarWellRepository;
+import com.barinventory.inventory.repository.DistributionRecordRepository;
+import com.barinventory.inventory.repository.InventorySessionRepository;
+import com.barinventory.inventory.repository.StockroomInventoryRepository;
+import com.barinventory.inventory.repository.WellInventoryRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +54,7 @@ public class InventorySessionService {
 	// SESSION MANAGEMENT
 	// =========================================================
 
+	
 	/**
 	 * Get session with all related data (eager load to avoid N+1)
 	 */
@@ -167,22 +168,19 @@ public class InventorySessionService {
 			if (stockroom.getTransferredOut() == null)
 				stockroom.setTransferredOut(BigDecimal.ZERO);
 
-			Optional<StockroomInventory> existing =
-				    stockroomRepository.findBySessionSessionIdAndBrandSizeId(
-				        sessionId,
-				        stockroom.getBrandSize().getId()
-				    );
+			Optional<StockroomInventory> existing = stockroomRepository.findBySessionSessionIdAndBrandSizeId(sessionId,
+					stockroom.getBrandSize().getId());
 
-				StockroomInventory entity = existing.orElse(new StockroomInventory());
+			StockroomInventory entity = existing.orElse(new StockroomInventory());
 
-				entity.setSession(session);
-				entity.setBrandSize(stockroom.getBrandSize());
-				entity.setOpeningStock(stockroom.getOpeningStock());
-				entity.setReceivedStock(stockroom.getReceivedStock());
-				entity.setClosingStock(stockroom.getClosingStock());
-				entity.setTransferredOut(stockroom.getTransferredOut());
+			entity.setSession(session);
+			entity.setBrandSize(stockroom.getBrandSize());
+			entity.setOpeningStock(stockroom.getOpeningStock());
+			entity.setReceivedStock(stockroom.getReceivedStock());
+			entity.setClosingStock(stockroom.getClosingStock());
+			entity.setTransferredOut(stockroom.getTransferredOut());
 
-				stockroomRepository.save(entity);
+			stockroomRepository.save(entity);
 		}
 
 		// Auto-create/update distribution records
@@ -194,6 +192,17 @@ public class InventorySessionService {
 	 */
 	public List<StockroomInventory> getStockroomBySession(Long sessionId) {
 		return stockroomRepository.findBySessionSessionId(sessionId);
+	}
+	
+	 
+	
+	public Map<Long, BigDecimal> getStockroomTransferMap(Long sessionId) {
+	    return distributionRepository.findAllWithBrand(sessionId)
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    d -> d.getBrandSize().getId(),
+	                    d -> safe(d.getQuantityFromStockroom())
+	            ));
 	}
 
 	// =========================================================
@@ -213,22 +222,20 @@ public class InventorySessionService {
 			BigDecimal transferred = safe(stockroom.getTransferredOut());
 			Long brandSizeId = stockroom.getBrandSize().getId();
 
-		
-			Optional<DistributionRecord> existing =
-				    distributionRepository.findBySessionSessionIdAndBrandSizeId(sessionId, brandSizeId);
+			Optional<DistributionRecord> existing = distributionRepository
+					.findBySessionSessionIdAndBrandSizeId(sessionId, brandSizeId);
 
-				DistributionRecord dr = existing.orElse(new DistributionRecord());
+			DistributionRecord dr = existing.orElse(new DistributionRecord());
 
-				dr.setSession(session);
-				dr.setBrandSize(stockroom.getBrandSize());
-				dr.setQuantityFromStockroom(transferred);
-				dr.setTotalAllocated(BigDecimal.ZERO);
-				dr.setUnallocated(transferred);
-				dr.setStatus(DistributionStatus.PENDING_ALLOCATION);
+			dr.setSession(session);
+			dr.setBrandSize(stockroom.getBrandSize());
+			dr.setQuantityFromStockroom(transferred);
+			dr.setTotalAllocated(BigDecimal.ZERO);
+			dr.setUnallocated(transferred);
+			dr.setStatus(DistributionStatus.PENDING_ALLOCATION);
 
-				distributionRepository.save(dr);
-		 
-		   
+			distributionRepository.save(dr);
+
 		}
 
 		log.info("Distribution created/updated for session: {}", sessionId);
@@ -240,52 +247,117 @@ public class InventorySessionService {
 	 */
 	@Transactional
 	public void saveDistributionAllocations(Long sessionId, Map<String, String> formData) {
-		InventorySession session = getSession(sessionId);
 
-		// Group by brandSizeId, then by wellId
-		Map<Long, Map<Long, BigDecimal>> allocations = new HashMap<>();
+	    InventorySession session = getSession(sessionId);
 
-		for (Map.Entry<String, String> entry : formData.entrySet()) {
-			String key = entry.getKey();
-			String value = entry.getValue();
+	    // 🔥 STEP 1: Get stockroom available
+	    Map<Long, BigDecimal> stockMap = stockroomRepository.findBySessionSessionId(sessionId)
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    s -> s.getBrandSize().getId(),
+	                    s -> safe(s.getTransferredOut())
+	            ));
 
-			if (key.startsWith("dist_")) {
-				// Format: dist_[brandSizeId]_well_[wellId]
-				String[] parts = key.split("_");
-				if (parts.length >= 4) {
-					try {
-						Long brandSizeId = Long.parseLong(parts[1]);
-						Long wellId = Long.parseLong(parts[3]);
-						BigDecimal qty = parseDecimal(value);
+	    // 🔥 STEP 2: Calculate total allocation per brandSize
+	    Map<Long, BigDecimal> allocationMap = new HashMap<>();
 
-						if (qty.compareTo(BigDecimal.ZERO) > 0) {
-							allocations.computeIfAbsent(brandSizeId, k -> new HashMap<>()).put(wellId, qty);
-						}
-					} catch (NumberFormatException e) {
-						log.warn("Failed to parse distribution form field: {}", key);
-					}
-				}
-			}
-		}
+	    for (Map.Entry<String, String> entry : formData.entrySet()) {
 
-		// Update distribution records with allocations
-		for (Map.Entry<Long, Map<Long, BigDecimal>> entry : allocations.entrySet()) {
-			Long brandSizeId = entry.getKey();
-			Map<Long, BigDecimal> wellAllocations = entry.getValue();
+	        String key = entry.getKey();
 
-			BigDecimal totalQty = wellAllocations.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+	        if (key.startsWith("alloc_")) {
 
-			DistributionRecord dr = distributionRepository.findBySessionSessionIdAndBrandSizeId(sessionId, brandSizeId)
-					.orElseThrow(() -> new RuntimeException("Distribution not found for brandSize: " + brandSizeId));
+	            String[] parts = key.split("_");
 
-			dr.setTotalAllocated(totalQty);
-			dr.setUnallocated(safe(dr.getQuantityFromStockroom()).subtract(totalQty));
-			dr.setStatus(DistributionStatus.ALLOCATED);
+	            if (parts.length >= 3) {
+	                try {
+	                    Long brandSizeId = Long.parseLong(parts[1]);
+	                    BigDecimal qty = parseDecimal(entry.getValue());
+
+	                    allocationMap.merge(brandSizeId, qty, BigDecimal::add);
+
+	                } catch (Exception e) {
+	                    log.warn("Parse error: {}", key);
+	                }
+	            }
+	        }
+	    }
+
+	    // 🔥 STEP 3: VALIDATION (CRITICAL)
+	    for (Long bsId : stockMap.keySet()) {
+
+	        BigDecimal available = stockMap.getOrDefault(bsId, BigDecimal.ZERO);
+	        BigDecimal allocated = allocationMap.getOrDefault(bsId, BigDecimal.ZERO);
+
+	        if (allocated.compareTo(available) != 0) {
+	            throw new RuntimeException(
+	                    "❌ توزيع غير صحيح (Stock mismatch) for BrandSize ID: " + bsId +
+	                    " | Available=" + available +
+	                    " | Allocated=" + allocated
+	            );
+	        }
+	    }
+
+	    // 🔥 STEP 4: CLEAR OLD DATA
+	    wellRepository.deleteBySessionSessionId(sessionId);
+
+	    // 🔥 STEP 5: SAVE NEW ALLOCATIONS
+	    for (Map.Entry<String, String> entry : formData.entrySet()) {
+
+	        String key = entry.getKey();
+	        String value = entry.getValue();
+
+	        if (key.startsWith("alloc_")) {
+
+	            String[] parts = key.split("_");
+
+	            if (parts.length >= 3) {
+	                try {
+	                    Long brandSizeId = Long.parseLong(parts[1]);
+	                    Long barWellId = Long.parseLong(parts[2]);
+
+	                    BigDecimal qty = parseDecimal(value);
+
+	                    if (qty.compareTo(BigDecimal.ZERO) > 0) {
+
+	                        BrandSize bs = brandSizeRepository.findById(brandSizeId).orElseThrow();
+	                        BarWell well = barWellRepository.findById(barWellId).orElseThrow();
+
+	                        WellInventory wi = new WellInventory();
+	                        wi.setSession(session);
+	                        wi.setBrandSize(bs);
+	                        wi.setBarWell(well);
+	                        wi.setReceivedFromDistribution(qty);
+
+	                        // 🔥 IMPORTANT FIX
+	                        wi.setOpeningStock(BigDecimal.ZERO);
+	                        wi.setClosingStock(qty);
+
+	                        wellRepository.save(wi);
+	                    }
+
+	                } catch (Exception e) {
+	                    log.warn("Error parsing: {}", key);
+	                }
+	            }
+	        }
+	    }
+
+	    // 🔥 STEP 6: UPDATE DISTRIBUTION TOTALS
+	    updateDistributionTotals(sessionId);
+	}
+	@Transactional
+	private void updateDistributionTotals(Long sessionId) {
+		List<DistributionRecord> distributions = getDistributionsBySession(sessionId);
+
+		for (DistributionRecord dr : distributions) {
+			BigDecimal total = wellRepository.sumReceivedBySessionAndBrandSize(sessionId, dr.getBrandSize().getId());
+
+			dr.setTotalAllocated(safe(total));
+			dr.setUnallocated(safe(dr.getQuantityFromStockroom()).subtract(safe(total)));
 
 			distributionRepository.save(dr);
 		}
-
-		log.info("Distribution allocations saved for session: {}", sessionId);
 	}
 
 	/**
@@ -318,64 +390,59 @@ public class InventorySessionService {
 	@Transactional
 	public void saveWellInventoryFromForm(Long sessionId, Map<String, String> formData) {
 
-	    InventorySession session = getSession(sessionId);
+		InventorySession session = getSession(sessionId);
 
-	    List<BrandSize> brandSizes = getAllActiveBrandSizes();
-	    List<BarWell> wells = getWellsByBar(session.getBar().getBarId());
+		List<BrandSize> brandSizes = getAllActiveBrandSizes();
+		List<BarWell> wells = getWellsByBar(session.getBar().getBarId());
 
-	    for (BrandSize brandSize : brandSizes) {
-	        for (BarWell well : wells) {
+		for (BrandSize brandSize : brandSizes) {
+			for (BarWell well : wells) {
 
-	            String openingKey = "opening_" + brandSize.getId() + "_" + well.getBarWellId();
-	            String receivedKey = "received_" + brandSize.getId() + "_" + well.getBarWellId();
-	            String closingKey = "closing_" + brandSize.getId() + "_" + well.getBarWellId();
+				String openingKey = "opening_" + brandSize.getId() + "_" + well.getBarWellId();
+				String receivedKey = "received_" + brandSize.getId() + "_" + well.getBarWellId();
+				String closingKey = "closing_" + brandSize.getId() + "_" + well.getBarWellId();
 
-	            BigDecimal opening = parseDecimal(formData.get(openingKey));
-	            BigDecimal received = parseDecimal(formData.get(receivedKey));
-	            BigDecimal closing = parseDecimal(formData.get(closingKey));
+				BigDecimal opening = parseDecimal(formData.get(openingKey));
+				BigDecimal received = parseDecimal(formData.get(receivedKey));
+				BigDecimal closing = parseDecimal(formData.get(closingKey));
 
-	            // ✅ Skip empty rows
-	            if (opening.compareTo(BigDecimal.ZERO) == 0 &&
-	                received.compareTo(BigDecimal.ZERO) == 0 &&
-	                closing.compareTo(BigDecimal.ZERO) == 0) {
-	                continue;
-	            }
+				// ✅ Skip empty rows
+				if (opening.compareTo(BigDecimal.ZERO) == 0 && received.compareTo(BigDecimal.ZERO) == 0
+						&& closing.compareTo(BigDecimal.ZERO) == 0) {
+					continue;
+				}
 
-	            // ✅ VALIDATION (VERY IMPORTANT)
-	            if (closing.compareTo(opening.add(received)) > 0) {
-	                throw new RuntimeException(
-	                    "Invalid stock for BrandSize " + brandSize.getId() +
-	                    " Well " + well.getBarWellId() +
-	                    " (Closing > Opening + Received)"
-	                );
-	            }
+				// ✅ VALIDATION (VERY IMPORTANT)
+				if (closing.compareTo(opening.add(received)) > 0) {
+					throw new RuntimeException("Invalid stock for BrandSize " + brandSize.getId() + " Well "
+							+ well.getBarWellId() + " (Closing > Opening + Received)");
+				}
 
-	            // ✅ UPSERT (NO DELETE)
-	            Optional<WellInventory> existing =
-	                wellRepository.findBySessionAndBarWellAndBrandSize(session, well, brandSize);
+				// ✅ UPSERT (NO DELETE)
+				Optional<WellInventory> existing = wellRepository.findBySessionAndBarWellAndBrandSize(session, well,
+						brandSize);
 
-	            WellInventory wellInv = existing.orElse(new WellInventory());
+				WellInventory wellInv = existing.orElse(new WellInventory());
 
-	            wellInv.setSession(session);
-	            wellInv.setBrandSize(brandSize);
-	            wellInv.setBarWell(well);
-	            wellInv.setOpeningStock(opening);
-	            wellInv.setReceivedFromDistribution(received);
-	            wellInv.setClosingStock(closing);
+				wellInv.setSession(session);
+				wellInv.setBrandSize(brandSize);
+				wellInv.setBarWell(well);
+				wellInv.setOpeningStock(opening);
+				wellInv.setReceivedFromDistribution(received);
+				wellInv.setClosingStock(closing);
 
-	            // ✅ AUTO CALCULATE CONSUMED
-	            BigDecimal consumed = opening.add(received).subtract(closing);
-	            wellInv.setConsumed(consumed);
+				// ✅ AUTO CALCULATE CONSUMED
+				BigDecimal consumed = opening.add(received).subtract(closing);
+				wellInv.setConsumed(consumed);
 
-	            // ✅ SAVE DIRECTLY (IMPORTANT FIX)
-	            wellRepository.save(wellInv);
-	        }
-	    }
+				// ✅ SAVE DIRECTLY (IMPORTANT FIX)
+				wellRepository.save(wellInv);
+			}
+		}
 
-	    log.info("Well inventory saved (UPSERT) for session: {}", sessionId);
+		log.info("Well inventory saved (UPSERT) for session: {}", sessionId);
 	}
 
-	
 	/**
 	 * Save well inventory list
 	 */

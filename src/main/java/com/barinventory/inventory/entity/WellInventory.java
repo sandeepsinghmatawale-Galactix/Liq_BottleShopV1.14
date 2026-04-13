@@ -1,4 +1,4 @@
-package com.barinventory.admin.entity;
+package com.barinventory.inventory.entity;
 
 import java.math.BigDecimal;
 

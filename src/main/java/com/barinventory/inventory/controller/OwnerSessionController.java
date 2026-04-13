@@ -1,4 +1,4 @@
-package com.barinventory.owner.controller;
+package com.barinventory.inventory.controller;
 
 import java.util.Map;
 
@@ -13,12 +13,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.barinventory.admin.entity.Bar;
-import com.barinventory.admin.entity.InventorySession;
 import com.barinventory.admin.entity.User;
 import com.barinventory.admin.enums.SessionStatus;
 import com.barinventory.admin.repository.BarRepository;
 import com.barinventory.common.controller.BaseBarController;
-import com.barinventory.common.service.InventorySessionService;
+import com.barinventory.inventory.entity.InventorySession;
+import com.barinventory.inventory.service.InventorySessionService;
 
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -164,6 +164,7 @@ public class OwnerSessionController extends BaseBarController {
 	@GetMapping("/{sessionId}/distribution")
 	public String distribution(@PathVariable Long sessionId, @AuthenticationPrincipal User user,
 			HttpSession httpSession, Model model, RedirectAttributes redirectAttributes) {
+
 		try {
 			requireOwner(httpSession);
 			Long barId = requireBar(httpSession);
@@ -174,14 +175,24 @@ public class OwnerSessionController extends BaseBarController {
 			model.addAttribute("bar", invSession.getBar());
 			model.addAttribute("sessionId", sessionId);
 
-			model.addAttribute("wellNames", sessionService.getWellsByBar(invSession.getBar().getBarId()));
+			// ✅ ADD THIS
+			model.addAttribute("brandSizes", sessionService.getAllActiveBrandSizes());
+
+			// ✅ ADD THIS
+			model.addAttribute("stockroomMap", sessionService.getStockroomTransferMap(sessionId));
+			model.addAttribute("distributionMap", sessionService.getDistributionMapForSession(sessionId));
+
+			// ✅ Already present
+			model.addAttribute("wells", sessionService.getWellsByBar(invSession.getBar().getBarId()));
+			log.info("WELLS COUNT = {}", 
+				    sessionService.getWellsByBar(invSession.getBar().getBarId()).size());
+
 			model.addAttribute("distributions", sessionService.getDistributionsBySession(sessionId));
 
 			return "owner/sessions/distribution";
 
 		} catch (Exception ex) {
 			log.error("[OWNER][DISTRIBUTION][GET][FAIL] sessionId={} msg={}", sessionId, ex.getMessage(), ex);
-
 			redirectAttributes.addFlashAttribute("error", ex.getMessage());
 			return "redirect:/owner/sessions/list";
 		}
@@ -233,8 +244,7 @@ public class OwnerSessionController extends BaseBarController {
 			InventorySession invSession = sessionService.getSession(sessionId);
 
 			model.addAttribute("invSession", invSession);
-			model.addAttribute("wellNames",
-			        sessionService.getWellsByBar(invSession.getBar().getBarId()));
+			model.addAttribute("wells", sessionService.getWellsByBar(invSession.getBar().getBarId()));
 			model.addAttribute("brandSizes", sessionService.getAllActiveBrandSizes());
 			model.addAttribute("wellInventories", sessionService.getWellsBySession(sessionId));
 

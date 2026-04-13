@@ -1,8 +1,9 @@
-package com.barinventory.admin.entity;
+package com.barinventory.inventory.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.barinventory.admin.entity.Bar;
 import com.barinventory.brands.entity.BrandSize;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 

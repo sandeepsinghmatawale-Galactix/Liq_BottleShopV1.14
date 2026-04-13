@@ -1,4 +1,6 @@
-package com.barinventory.admin.entity;
+package com.barinventory.inventory.entity;
+
+import com.barinventory.admin.entity.Bar;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
