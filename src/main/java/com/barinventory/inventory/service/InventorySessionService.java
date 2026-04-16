@@ -53,6 +53,37 @@ public class InventorySessionService {
 	// =========================================================
 	// SESSION MANAGEMENT
 	// =========================================================
+	
+	 @Transactional
+	    public InventorySession initializeSession(Long barId, String shiftType, String notes) {
+	        if (barId == null) throw new IllegalArgumentException("Bar ID cannot be null");
+
+	        Bar bar = barRepository.findById(barId)
+	            .orElseThrow(() -> new RuntimeException("Bar not found"));
+
+	        Optional<InventorySession> existingSession = sessionRepository
+	            .findFirstByBarBarIdAndStatusOrderBySessionStartTimeDesc(barId, SessionStatus.IN_PROGRESS);
+
+	        if (existingSession.isPresent()) {
+	            // ✅ FIX: use findByIdWithBar to ensure bar is loaded
+	            return sessionRepository.findByIdWithBar(existingSession.get().getSessionId())
+	                .orElseThrow(() -> new RuntimeException("Session not found"));
+	        }
+
+	        InventorySession session = InventorySession.builder()
+	            .bar(bar)
+	            .sessionStartTime(LocalDateTime.now())
+	            .status(SessionStatus.IN_PROGRESS)
+	            .shiftType(shiftType)
+	            .notes(notes)
+	            .stockroomInventories(new ArrayList<>())
+	            .distributionRecords(new ArrayList<>())
+	            .wellInventories(new ArrayList<>())
+	            .salesRecords(new ArrayList<>())
+	            .build();
+
+	        return sessionRepository.save(session);
+	    }
 
 	
 	/**
@@ -390,57 +421,60 @@ public class InventorySessionService {
 	@Transactional
 	public void saveWellInventoryFromForm(Long sessionId, Map<String, String> formData) {
 
-		InventorySession session = getSession(sessionId);
+	    InventorySession session = getSession(sessionId);
 
-		List<BrandSize> brandSizes = getAllActiveBrandSizes();
-		List<BarWell> wells = getWellsByBar(session.getBar().getBarId());
+	    for (Map.Entry<String, String> entry : formData.entrySet()) {
 
-		for (BrandSize brandSize : brandSizes) {
-			for (BarWell well : wells) {
+	        String key = entry.getKey();
 
-				String openingKey = "opening_" + brandSize.getId() + "_" + well.getBarWellId();
-				String receivedKey = "received_" + brandSize.getId() + "_" + well.getBarWellId();
-				String closingKey = "closing_" + brandSize.getId() + "_" + well.getBarWellId();
+	        if (!key.startsWith("closing_")) continue;
 
-				BigDecimal opening = parseDecimal(formData.get(openingKey));
-				BigDecimal received = parseDecimal(formData.get(receivedKey));
-				BigDecimal closing = parseDecimal(formData.get(closingKey));
+	        try {
+	            String[] parts = key.split("_");
 
-				// ✅ Skip empty rows
-				if (opening.compareTo(BigDecimal.ZERO) == 0 && received.compareTo(BigDecimal.ZERO) == 0
-						&& closing.compareTo(BigDecimal.ZERO) == 0) {
-					continue;
-				}
+	            Long brandSizeId = Long.parseLong(parts[1]);
+	            Long wellId = Long.parseLong(parts[2]);
 
-				// ✅ VALIDATION (VERY IMPORTANT)
-				if (closing.compareTo(opening.add(received)) > 0) {
-					throw new RuntimeException("Invalid stock for BrandSize " + brandSize.getId() + " Well "
-							+ well.getBarWellId() + " (Closing > Opening + Received)");
-				}
+	            BigDecimal closing = parseDecimal(entry.getValue());
+	            BigDecimal opening = parseDecimal(formData.get("opening_" + brandSizeId + "_" + wellId));
+	            BigDecimal received = parseDecimal(formData.get("received_" + brandSizeId + "_" + wellId));
 
-				// ✅ UPSERT (NO DELETE)
-				Optional<WellInventory> existing = wellRepository.findBySessionAndBarWellAndBrandSize(session, well,
-						brandSize);
+	            // ✅ skip empty rows
+	            if (opening.compareTo(BigDecimal.ZERO) == 0 &&
+	                received.compareTo(BigDecimal.ZERO) == 0 &&
+	                closing.compareTo(BigDecimal.ZERO) == 0) {
+	                continue;
+	            }
 
-				WellInventory wellInv = existing.orElse(new WellInventory());
+	            // ✅ validation
+	            if (closing.compareTo(opening.add(received)) > 0) {
+	                throw new RuntimeException("Invalid stock for BS=" + brandSizeId + " Well=" + wellId);
+	            }
 
-				wellInv.setSession(session);
-				wellInv.setBrandSize(brandSize);
-				wellInv.setBarWell(well);
-				wellInv.setOpeningStock(opening);
-				wellInv.setReceivedFromDistribution(received);
-				wellInv.setClosingStock(closing);
+	            BrandSize bs = brandSizeRepository.findById(brandSizeId).orElseThrow();
+	            BarWell well = barWellRepository.findById(wellId).orElseThrow();
 
-				// ✅ AUTO CALCULATE CONSUMED
-				BigDecimal consumed = opening.add(received).subtract(closing);
-				wellInv.setConsumed(consumed);
+	            Optional<WellInventory> existing =
+	                    wellRepository.findBySessionAndBarWellAndBrandSize(session, well, bs);
 
-				// ✅ SAVE DIRECTLY (IMPORTANT FIX)
-				wellRepository.save(wellInv);
-			}
-		}
+	            WellInventory wi = existing.orElse(new WellInventory());
 
-		log.info("Well inventory saved (UPSERT) for session: {}", sessionId);
+	            wi.setSession(session);
+	            wi.setBrandSize(bs);
+	            wi.setBarWell(well);
+	            wi.setOpeningStock(opening);
+	            wi.setReceivedFromDistribution(received);
+	            wi.setClosingStock(closing);
+	            wi.setConsumed(opening.add(received).subtract(closing));
+
+	            wellRepository.save(wi);
+
+	        } catch (Exception e) {
+	            log.warn("Error parsing key: {}", key);
+	        }
+	    }
+
+	    log.info("Well inventory saved (FORM DRIVEN) for session: {}", sessionId);
 	}
 
 	/**
@@ -510,17 +544,7 @@ public class InventorySessionService {
 	/**
 	 * Get previous session's closing stock for wells (reference)
 	 */
-	public BigDecimal getPreviousClosingForWells(Long barId) {
-		Optional<InventorySession> previousSession = getPreviousSession(barId);
-
-		if (previousSession.isEmpty()) {
-			return BigDecimal.ZERO;
-		}
-
-		return wellRepository.findBySessionSessionId(previousSession.get().getSessionId()).stream()
-				.map(w -> safe(w.getClosingStock())).reduce(BigDecimal.ZERO, BigDecimal::add);
-	}
-
+	
 	/**
 	 * Get product-wise summary for a bar within date range
 	 */
@@ -656,8 +680,9 @@ public class InventorySessionService {
 	}
 
 	public List<BarWell> getWellsByBar(Long barId) {
-		return barWellRepository.findByBarBarIdAndActiveTrue(barId);
+	    return barWellRepository.findByBarBarIdAndActiveTrue(barId);
 	}
+	 
 
 	@Transactional
 	public void saveSetupStockroom(Long sessionId, Map<String, String> formData) {
@@ -876,5 +901,34 @@ public class InventorySessionService {
 		return sessionRepository.findByBar_BarIdOrderBySessionStartTimeDesc(barId).stream().limit(limit)
 				.collect(Collectors.toList());
 	}
+	
+	public Map<String, BigDecimal> getPreviousClosingForWells(Long barId) {
+
+	    Optional<InventorySession> previousSession = getPreviousSession(barId);
+
+	    if (previousSession.isEmpty()) {
+	        return new HashMap<>();
+	    }
+
+	    return wellRepository
+	            .findBySessionSessionId(previousSession.get().getSessionId())
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    w -> w.getBrandSize().getId() + "_" + w.getBarWell().getBarWellId(),
+	                    w -> safe(w.getClosingStock()),
+	                    (a, b) -> a
+	            ));
+	}
+	public Map<String, BigDecimal> getDistributionByWellMap(Long sessionId) {
+	    return wellRepository.findBySessionSessionId(sessionId)
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    w -> w.getBrandSize().getId() + "_" + w.getBarWell().getBarWellId(),
+	                    w -> safe(w.getReceivedFromDistribution()),
+	                    (a, b) -> a
+	            ));
+	}
+
+ 
 
 }

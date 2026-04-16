@@ -59,7 +59,7 @@ class StaffSessionController extends BaseBarController {
 		model.addAttribute("session", session);
 		model.addAttribute("wells", sessionService.getWellsByBar(session.getBar().getBarId()));
 
-		return "sessions/wells";
+		return "owner/sessions/wells";
 	}
 
 	@PostMapping("/{sessionId}/wells/save")

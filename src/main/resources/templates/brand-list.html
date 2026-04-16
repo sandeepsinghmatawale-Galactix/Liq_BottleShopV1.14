@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Brands</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            background: #f4f6fb;
+        }
+
+        .card {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .table thead {
+            background: #667eea;
+            color: white;
+        }
+
+        .badge-size {
+            font-size: 0.7rem;
+            margin: 2px;
+        }
+
+        .search-box {
+            max-width: 300px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid py-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4><i class="bi bi-tags"></i> Manage Brands</h4>
+
+        <a th:href="@{/admin/brands/create}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle"></i> Add Brand
+        </a>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="card mb-3 p-3">
+        <div class="d-flex gap-3 flex-wrap">
+
+            <!-- Search -->
+            <input type="text" id="searchInput"
+                   class="form-control search-box"
+                   placeholder="Search brand or company...">
+
+            <!-- Category -->
+            <select id="categoryFilter" class="form-select" style="max-width:200px;">
+                <option value="">All Categories</option>
+                <option th:each="cat : ${categories}"
+                        th:value="${cat}"
+                        th:text="${cat}"></option>
+            </select>
+
+            <button class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">
+                Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="card p-3">
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead>
+                <tr>
+                    <th>Brand</th>
+                    <th>Company</th>
+                    <th>Category</th>
+                    <th>Sizes</th>
+                    <th>Status</th>
+                    <th style="width:180px;">Actions</th>
+                </tr>
+                </thead>
+
+                <tbody id="brandTable">
+
+                <!-- INITIAL LOAD FROM MODEL -->
+                <tr th:each="b : ${brands}">
+                    <td th:text="${b.brandName}"></td>
+                    <td th:text="${b.parentCompany}"></td>
+                    <td th:text="${b.category}"></td>
+
+                    <td>
+                        <span th:each="s : ${b.sizes}"
+                              class="badge bg-secondary badge-size"
+                              th:text="${s.sizeLabel}">
+                        </span>
+                    </td>
+
+                    <td>
+                        <span th:if="${b.active}" class="badge bg-success">Active</span>
+                        <span th:if="${!b.active}" class="badge bg-danger">Inactive</span>
+                    </td>
+
+                    <td>
+                        <a th:href="@{/admin/brands/{id}/edit(id=${b.id})}"
+                           class="btn btn-sm btn-outline-primary">
+                            Edit
+                        </a>
+
+                        <form th:action="@{/admin/brands/{id}/delete(id=${b.id})}"
+                              method="post"
+                              style="display:inline;">
+                            <button class="btn btn-sm btn-outline-danger">
+                                Deactivate
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="emptyState" class="text-center py-4 d-none">
+            <i class="bi bi-search" style="font-size:2rem; opacity:0.3;"></i>
+            <p class="text-muted mt-2">No brands found</p>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- JS -->
+<script>
+
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+
+    searchInput.addEventListener("keyup", fetchBrands);
+    categoryFilter.addEventListener("change", fetchBrands);
+
+    function resetFilters() {
+        searchInput.value = "";
+        categoryFilter.value = "";
+        fetchBrands();
+    }
+
+    function fetchBrands() {
+        const q = searchInput.value;
+        const category = categoryFilter.value;
+
+        fetch(`/admin/brands/search?q=${q}&category=${category}`)
+            .then(res => res.json())
+            .then(data => renderTable(data));
+    }
+
+    function renderTable(data) {
+        const table = document.getElementById("brandTable");
+        const empty = document.getElementById("emptyState");
+
+        table.innerHTML = "";
+
+        if (!data || data.length === 0) {
+            empty.classList.remove("d-none");
+            return;
+        }
+
+        empty.classList.add("d-none");
+
+        data.forEach(b => {
+
+            const sizes = b.sizes.map(s =>
+                `<span class="badge bg-secondary badge-size">${s.sizeLabel}</span>`
+            ).join("");
+
+            const row = `
+                <tr>
+                    <td>${b.brandName}</td>
+                    <td>${b.parentCompany || ''}</td>
+                    <td>${b.category || ''}</td>
+                    <td>${sizes}</td>
+                    <td><span class="badge bg-success">Active</span></td>
+                    <td>
+                        <a href="/admin/brands/${b.brandId}/edit"
+                           class="btn btn-sm btn-outline-primary">Edit</a>
+                    </td>
+                </tr>
+            `;
+
+            table.innerHTML += row;
+        });
+    }
+
+</script>
+
+</body>
+</html>

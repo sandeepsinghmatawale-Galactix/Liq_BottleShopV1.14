@@ -24,7 +24,7 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-@Controller
+ 
 @RequestMapping("/owner/sessions")
 @RequiredArgsConstructor
 @Slf4j
@@ -180,6 +180,8 @@ public class OwnerSessionController extends BaseBarController {
 
 			// ✅ ADD THIS
 			model.addAttribute("stockroomMap", sessionService.getStockroomTransferMap(sessionId));
+			log.info("WELLS COUNT = {}",
+				    sessionService.getWellsByBar(invSession.getBar().getBarId()).size());
 			model.addAttribute("distributionMap", sessionService.getDistributionMapForSession(sessionId));
 
 			// ✅ Already present
