@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.barinventory.admin.entity.Bar;
+import com.barinventory.admin.entity.Role;
 import com.barinventory.admin.entity.User;
 import com.barinventory.admin.repository.BarRepository;
 import com.barinventory.common.controller.BaseBarController;
@@ -38,13 +39,14 @@ public class OwnerDashboardController extends BaseBarController {
         model.addAttribute("bar", bar);
         model.addAttribute("recentSessions", sessionService.getRecentSessions(barId, 10));
 
-        // 🔥 ROLE-BASED ROUTING
-        if (user.getRole().name().equals("ADMIN")) {
-            return "admin/dashboard";   // 👉 templates/admin/dashboard.html
+        // ✅ ROLE-BASED ROUTING
+
+        if (user.getRole() == Role.ADMIN) {
+            return "admin/dashboard";
         }
 
-        if (user.getRole().name().equals("OWNER")) {
-            return "owner/sessions/owner-dashboard"; // 👉 templates/owner/owner-dashboard.html
+        if (user.getRole() == Role.BAR_OWNER) {
+            return "owner/owner-dashboard";
         }
 
         throw new RuntimeException("Unauthorized role: " + user.getRole());

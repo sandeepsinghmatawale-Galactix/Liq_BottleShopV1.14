@@ -24,7 +24,7 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
- 
+ @Controller
 @RequestMapping("/owner/sessions")
 @RequiredArgsConstructor
 @Slf4j

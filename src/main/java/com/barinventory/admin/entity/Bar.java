@@ -148,9 +148,6 @@ public class Bar {
     @JsonIgnore
     private List<InventorySession> sessions;
     
-    @ManyToOne(fetch = FetchType.EAGER)
-    private Brand brand;
-    
  
     
     public String getStatusClass() {
